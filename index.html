@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BD Ping Pong League</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --navy: #0D1B2A;
+    --navy2: #152030;
+    --navy3: #1E2E40;
+    --navy4: #263545;
+    --yellow: #F5C518;
+    --yellow2: #e6b800;
+    --white: #F0F4F8;
+    --white2: #C8D6E5;
+    --slate: #7A90A4;
+    --slate2: #4A6070;
+    --green: #4CAF7D;
+    --red: #E05C5C;
+    --gold: #F5C518;
+    --silver: #A0B4C8;
+    --bronze: #C0956A;
+    --font-display: 'Barlow Condensed', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body { background: var(--navy); color: var(--white); font-family: var(--font-body); min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: var(--navy2);
+    border-bottom: 1px solid var(--navy4);
+    padding: 0 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--yellow);
+    text-transform: uppercase;
+  }
+  .logo span { color: var(--white); }
+  .header-meta { font-size: 12px; color: var(--slate); font-family: var(--font-mono); }
+  .pending-pill {
+    background: var(--yellow);
+    color: var(--navy);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-family: var(--font-body);
+    display: none;
+  }
+
+  /* NAV */
+  .nav {
+    display: flex;
+    gap: 0;
+    background: var(--navy2);
+    border-bottom: 1px solid var(--navy4);
+    padding: 0 1.5rem;
+    overflow-x: auto;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav-btn {
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--slate);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.15s;
+    font-family: var(--font-body);
+  }
+  .nav-btn:hover { color: var(--white2); }
+  .nav-btn.active { color: var(--yellow); border-bottom-color: var(--yellow); }
+
+  /* MAIN */
+  .main { max-width: 900px; margin: 0 auto; padding: 1.5rem; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* STAT GRID */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--navy3); border: 1px solid var(--navy4); border-radius: 10px; padding: 14px; }
+  .stat-label { font-size: 10px; font-weight: 600; color: var(--slate); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .stat-value { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--yellow); }
+
+  /* TABLES */
+  .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--navy4); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }
+  thead { background: var(--navy3); }
+  th { padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 600; color: var(--slate); text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid var(--navy4); }
+  td { padding: 11px 12px; border-bottom: 1px solid var(--navy4); color: var(--white2); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--navy3); }
+  .rank-col { color: var(--slate); font-family: var(--font-mono); font-size: 12px; width: 32px; }
+  .player-col { font-weight: 600; color: var(--white); font-size: 14px; }
+  .elo-col { font-family: var(--font-mono); font-weight: 500; color: var(--yellow); }
+  .diff-pos { color: var(--green); font-family: var(--font-mono); font-size: 12px; }
+  .diff-neg { color: var(--red); font-family: var(--font-mono); font-size: 12px; }
+
+  /* TIER BADGES */
+  .tier { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; font-family: var(--font-body); }
+  .tier-1 { background: rgba(245,197,24,0.15); color: var(--gold); border: 1px solid rgba(245,197,24,0.3); }
+  .tier-2 { background: rgba(160,180,200,0.12); color: var(--silver); border: 1px solid rgba(160,180,200,0.25); }
+  .tier-3 { background: rgba(192,149,106,0.12); color: var(--bronze); border: 1px solid rgba(192,149,106,0.25); }
+
+  /* FORM CARD */
+  .card { background: var(--navy2); border: 1px solid var(--navy4); border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; }
+  .card-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: 0.03em; color: var(--white); margin-bottom: 1.25rem; text-transform: uppercase; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { margin-bottom: 0; }
+  .form-label { display: block; font-size: 11px; font-weight: 600; color: var(--slate); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+  select, input[type=number], input[type=text] {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 14px;
+    font-family: var(--font-body);
+    background: var(--navy3);
+    border: 1px solid var(--navy4);
+    border-radius: 7px;
+    color: var(--white);
+    transition: border-color 0.15s;
+    appearance: none;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--yellow); }
+  select option { background: var(--navy3); }
+  .type-toggle { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+  .type-btn {
+    flex: 1; padding: 10px; border-radius: 8px;
+    border: 1px solid var(--navy4); background: var(--navy3);
+    cursor: pointer; font-size: 14px; font-weight: 500;
+    color: var(--slate); font-family: var(--font-body);
+    transition: all 0.15s;
+  }
+  .type-btn.active { background: var(--yellow); color: var(--navy); border-color: var(--yellow); font-weight: 600; }
+  .type-btn:hover:not(.active) { border-color: var(--slate2); color: var(--white2); }
+  .divider { height: 1px; background: var(--navy4); margin: 1.25rem 0; }
+  .team-label { font-size: 11px; font-weight: 600; color: var(--slate); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 10px; }
+  .btn-primary {
+    width: 100%; padding: 12px; margin-top: 1.25rem;
+    background: var(--yellow); color: var(--navy);
+    border: none; border-radius: 8px;
+    font-size: 15px; font-weight: 700; font-family: var(--font-display);
+    letter-spacing: 0.05em; text-transform: uppercase;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .btn-primary:hover { background: var(--yellow2); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary {
+    padding: 7px 14px; background: none;
+    border: 1px solid var(--navy4); border-radius: 7px;
+    color: var(--white2); font-size: 13px; font-family: var(--font-body);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--slate2); background: var(--navy3); }
+  .btn-danger {
+    padding: 6px 12px; background: none;
+    border: 1px solid var(--navy4); border-radius: 7px;
+    color: var(--slate); font-size: 12px; font-family: var(--font-body);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-danger:hover { border-color: var(--red); color: var(--red); }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 1rem; }
+  .checkbox-row input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--yellow); cursor: pointer; }
+  .checkbox-row label { font-size: 13px; color: var(--white2); cursor: pointer; }
+  .info-box { background: rgba(245,197,24,0.07); border: 1px solid rgba(245,197,24,0.2); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--slate); margin-bottom: 1.25rem; }
+
+  /* ALERT */
+  .alert-bar { padding: 11px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 1rem; font-weight: 500; }
+  .alert-success { background: rgba(76,175,125,0.15); border: 1px solid rgba(76,175,125,0.3); color: var(--green); }
+  .alert-error { background: rgba(224,92,92,0.15); border: 1px solid rgba(224,92,92,0.3); color: var(--red); }
+  .alert-info { background: rgba(245,197,24,0.1); border: 1px solid rgba(245,197,24,0.2); color: var(--yellow); }
+
+  /* PENDING */
+  .pending-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--navy2); border: 1px solid var(--navy4); border-radius: 10px; margin-bottom: 8px; gap: 12px; }
+  .pending-title { font-weight: 600; font-size: 14px; color: var(--white); margin-bottom: 3px; }
+  .pending-meta { font-size: 11px; color: var(--slate); }
+  .pending-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  /* H2H */
+  .h2h-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--navy4); }
+  .h2h-wrap table { min-width: 300px; }
+  .h2h-wrap th, .h2h-wrap td { text-align: center; padding: 9px 8px; font-size: 12px; }
+  .h2h-wrap th:first-child, .h2h-wrap td:first-child { text-align: left; padding-left: 14px; }
+  .h2h-win { background: rgba(76,175,125,0.12); color: var(--green); font-weight: 600; }
+  .h2h-loss { background: rgba(224,92,92,0.08); color: var(--red); }
+  .h2h-self { background: var(--navy3); color: var(--navy4); }
+
+  /* PLAYERS */
+  .player-add-row { display: flex; gap: 8px; margin-bottom: 1rem; }
+  .player-add-row input { flex: 1; }
+  .player-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--navy2); border: 1px solid var(--navy4); border-radius: 10px; margin-bottom: 6px; }
+  .player-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; font-family: var(--font-display); letter-spacing: 0.03em; }
+  .player-info { margin-left: 12px; }
+  .player-name { font-weight: 600; font-size: 15px; color: var(--white); }
+  .player-stats { font-size: 12px; color: var(--slate); font-family: var(--font-mono); }
+
+  /* SECTION DIVIDER */
+  .sec-divider { font-family: var(--font-display); font-size: 14px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--slate); padding: 1.5rem 0 0.75rem; border-top: 1px solid var(--navy4); margin-top: 1.5rem; }
+
+  /* LOADING */
+  .loading { text-align: center; padding: 3rem; color: var(--slate); font-size: 14px; }
+  .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--navy4); border-top-color: var(--yellow); border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .no-data { text-align: center; padding: 2.5rem; color: var(--slate); font-size: 14px; }
+
+  @media (max-width: 600px) {
+    .main { padding: 1rem; }
+    .form-grid { grid-template-columns: 1fr; }
+    .header { padding: 0 1rem; }
+    .nav { padding: 0 0.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">🏓 BD<span>PingPong</span></div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <div class="header-meta" id="game-count"></div>
+    <div class="pending-pill" id="pending-pill">0 pending</div>
+  </div>
+</header>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showTab('singles',this)">Singles</button>
+  <button class="nav-btn" onclick="showTab('doubles',this)">Doubles</button>
+  <button class="nav-btn" onclick="showTab('log',this)">Log Game</button>
+  <button class="nav-btn" onclick="showTab('h2h',this)">Head-to-Head</button>
+  <button class="nav-btn" onclick="showTab('pending',this)">Pending</button>
+  <button class="nav-btn" onclick="showTab('players',this)">Players</button>
+</nav>
+
+<main class="main">
+  <div id="alert-container"></div>
+
+  <!-- SINGLES -->
+  <div id="section-singles" class="section active">
+    <div class="stat-grid" id="summary-stats"></div>
+    <div class="table-wrap" id="singles-table"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+  </div>
+
+  <!-- DOUBLES -->
+  <div id="section-doubles" class="section">
+    <div class="info-box">Pairs are ranked by their combined doubles ELO across all games played together. Individual doubles ELO is tracked separately from singles.</div>
+    <div class="table-wrap" id="doubles-pairs-table"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+    <div class="sec-divider">Individual Doubles Rankings</div>
+    <div class="table-wrap" id="doubles-ind-table"></div>
+  </div>
+
+  <!-- LOG GAME -->
+  <div id="section-log" class="section">
+    <div class="card">
+      <div class="card-title">Log a Game</div>
+      <div class="type-toggle">
+        <button class="type-btn active" id="btn-singles" onclick="setType('singles')">Singles</button>
+        <button class="type-btn" id="btn-doubles" onclick="setType('doubles')">Doubles</button>
+      </div>
+
+      <div id="form-singles">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Winner</label><select id="s-winner"></select></div>
+          <div class="form-group"><label class="form-label">Loser</label><select id="s-loser"></select></div>
+        </div>
+        <div class="form-grid" style="margin-top:12px;">
+          <div class="form-group"><label class="form-label">Winner Score</label><input type="number" id="s-sw" min="0" max="99" value="21"/></div>
+          <div class="form-group"><label class="form-label">Loser Score</label><input type="number" id="s-sl" min="0" max="99" value="15"/></div>
+        </div>
+      </div>
+
+      <div id="form-doubles" style="display:none;">
+        <div class="info-box">Doubles ELO uses each team's average rating. Each player's rating updates at 70% of a singles game.</div>
+        <div class="team-label">🏆 Winning Team</div>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="form-group"><label class="form-label">Player 1</label><select id="d-w1"></select></div>
+          <div class="form-group"><label class="form-label">Player 2</label><select id="d-w2"></select></div>
+        </div>
+        <div class="divider"></div>
+        <div class="team-label">Losing Team</div>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="form-group"><label class="form-label">Player 1</label><select id="d-l1"></select></div>
+          <div class="form-group"><label class="form-label">Player 2</label><select id="d-l2"></select></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Winning Team Score</label><input type="number" id="d-sw" min="0" max="99" value="21"/></div>
+          <div class="form-group"><label class="form-label">Losing Team Score</label><input type="number" id="d-sl" min="0" max="99" value="15"/></div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="form-group"><label class="form-label">Logged By</label><select id="logged-by"></select></div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="self-confirm"/>
+        <label for="self-confirm">I am the opponent and confirm this score</label>
+      </div>
+      <button class="btn-primary" id="submit-btn" onclick="submitGame()">Submit Game</button>
+    </div>
+  </div>
+
+  <!-- H2H -->
+  <div id="section-h2h" class="section">
+    <div style="font-size:13px;color:var(--slate);margin-bottom:1rem;">Singles games only. Each cell shows your W–L record and point differential against that opponent.</div>
+    <div class="h2h-wrap" id="h2h-table"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+  </div>
+
+  <!-- PENDING -->
+  <div id="section-pending" class="section">
+    <div style="font-size:13px;color:var(--slate);margin-bottom:1rem;">Games awaiting opponent confirmation. Confirm or dispute below.</div>
+    <div id="pending-list"></div>
+  </div>
+
+  <!-- PLAYERS -->
+  <div id="section-players" class="section">
+    <div class="player-add-row">
+      <input type="text" id="new-player" placeholder="Player name..."/>
+      <button class="btn-secondary" onclick="addPlayer()">+ Add Player</button>
+    </div>
+    <div id="players-list"></div>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC3nx5nwTSqJVEBXavLtoKZiUEaxUR7gs4",
+  authDomain: "bdpingpong.firebaseapp.com",
+  projectId: "bdpingpong",
+  storageBucket: "bdpingpong.firebasestorage.app",
+  messagingSenderId: "1058327005092",
+  appId: "1:1058327005092:web:9e752e0d75d1b19699a331"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// State
+let players = [];
+let games = [];
+let gameType = 'singles';
+
+const DEFAULT_ELO = 1000, K_S = 32, K_D = 22;
+
+// ── FIRESTORE LISTENERS ──────────────────────────────────────────────────────
+
+const playersQ = query(collection(db, 'players'), orderBy('created_at'));
+onSnapshot(playersQ, snap => {
+  players = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  renderAll();
+});
+
+const gamesQ = query(collection(db, 'games'), orderBy('created_at'));
+onSnapshot(gamesQ, snap => {
+  games = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  renderAll();
+});
+
+// ── SEED DATA ────────────────────────────────────────────────────────────────
+
+window.seedData = async function() {
+  const seedPlayers = ['Karan','Howard','Losson','Matt','Ely','Dean','Grant'];
+  const seedGames = [
+    ['Karan','Howard','Karan',21,15],['Karan','Howard','Karan',21,15],['Karan','Howard','Karan',21,15],
+    ['Losson','Karan','Losson',21,20],['Losson','Karan','Losson',21,13],['Karan','Losson','Karan',7,0],
+    ['Losson','Karan','Losson',21,19],['Losson','Howard','Losson',21,19],['Losson','Howard','Losson',21,19],
+    ['Losson','Howard','Losson',21,19],['Losson','Howard','Losson',21,19],['Losson','Howard','Losson',21,19],
+    ['Losson','Howard','Losson',21,19],['Howard','Losson','Howard',21,11],['Howard','Losson','Howard',21,19],
+    ['Howard','Matt','Howard',21,14],['Howard','Matt','Howard',21,17],['Karan','Howard','Karan',21,15],
+    ['Karan','Howard','Karan',21,15],['Karan','Howard','Karan',21,20],['Karan','Howard','Karan',21,20],
+    ['Karan','Howard','Karan',21,20],['Karan','Howard','Karan',21,20],['Karan','Howard','Karan',21,20],
+    ['Losson','Karan','Losson',21,20],['Losson','Karan','Losson',21,20],['Losson','Karan','Losson',21,20],
+    ['Karan','Ely','Karan',21,11],['Karan','Ely','Karan',21,11],['Karan','Dean','Karan',21,18],
+    ['Karan','Dean','Karan',21,7],['Karan','Dean','Karan',21,3],['Karan','Dean','Karan',21,7],
+    ['Karan','Dean','Karan',21,19],['Karan','Dean','Karan',21,15],['Karan','Dean','Karan',21,14],
+    ['Karan','Dean','Karan',21,12],['Karan','Losson','Karan',21,12],['Losson','Karan','Losson',21,18],
+    ['Karan','Losson','Karan',21,18],['Losson','Karan','Losson',21,18],['Karan','Losson','Karan',21,17],
+    ['Losson','Karan','Losson',21,15],['Karan','Grant','Karan',21,18],['Karan','Howard','Karan',21,12],
+    ['Karan','Howard','Karan',21,18],['Losson','Howard','Losson',21,11],['Losson','Howard','Losson',21,13],
+    ['Losson','Howard','Losson',21,11],['Howard','Losson','Howard',21,16],['Losson','Howard','Losson',21,17],
+    ['Karan','Grant','Karan',21,18],['Losson','Karan','Losson',21,20],['Losson','Karan','Losson',21,20],
+    ['Karan','Howard','Karan',21,17],['Howard','Karan','Howard',21,18],['Karan','Howard','Karan',21,13],
+    ['Karan','Howard','Karan',21,13],['Howard','Karan','Howard',22,20],['Karan','Howard','Karan',21,19],
+    ['Karan','Howard','Karan',21,15]
+  ];
+
+  showAlert('Seeding data...', 'info');
+  const pColl = collection(db, 'players');
+  const gColl = collection(db, 'games');
+
+  for (let i = 0; i < seedPlayers.length; i++) {
+    await addDoc(pColl, { name: seedPlayers[i], created_at: new Date(2024,0,1,0,i) });
+  }
+  for (let i = 0; i < seedGames.length; i++) {
+    const [pA, pB, winner, sA, sB] = seedGames[i];
+    const loser = winner === pA ? pB : pA;
+    const scoreW = winner === pA ? sA : sB;
+    const scoreL = winner === pA ? sB : sA;
+    await addDoc(gColl, { type:'singles', winner, loser, score_w: scoreW, score_l: scoreL, logged_by:'seed', confirmed:true, created_at: new Date(2024,0,1,1,i) });
+  }
+  showAlert('All 61 games seeded!', 'success');
+};
+
+// ── STATS ENGINE ─────────────────────────────────────────────────────────────
+
+function computeStats() {
+  const stats = {}, dStats = {}, pairs = {};
+  for (const p of players) {
+    stats[p.name] = { wins:0, losses:0, pf:0, pa:0, elo:DEFAULT_ELO, h2h:{} };
+    dStats[p.name] = { wins:0, losses:0, pf:0, pa:0, elo:DEFAULT_ELO };
+  }
+
+  const confirmed = [...games].filter(g => g.confirmed).sort((a,b) => {
+    const ta = a.created_at?.toMillis ? a.created_at.toMillis() : new Date(a.created_at).getTime();
+    const tb = b.created_at?.toMillis ? b.created_at.toMillis() : new Date(b.created_at).getTime();
+    return ta - tb;
+  });
+
+  for (const g of confirmed) {
+    if (g.type === 'singles') {
+      const w = g.winner, l = g.loser;
+      if (!stats[w] || !stats[l]) continue;
+      stats[w].wins++; stats[l].losses++;
+      stats[w].pf += g.score_w; stats[w].pa += g.score_l;
+      stats[l].pf += g.score_l; stats[l].pa += g.score_w;
+      const expW = 1/(1+Math.pow(10,(stats[l].elo-stats[w].elo)/400));
+      stats[w].elo = Math.round(stats[w].elo + K_S*(1-expW));
+      stats[l].elo = Math.round(stats[l].elo + K_S*(0-(1-expW)));
+      if (!stats[w].h2h[l]) stats[w].h2h[l] = {w:0,l:0,pf:0,pa:0};
+      if (!stats[l].h2h[w]) stats[l].h2h[w] = {w:0,l:0,pf:0,pa:0};
+      stats[w].h2h[l].w++; stats[w].h2h[l].pf += g.score_w; stats[w].h2h[l].pa += g.score_l;
+      stats[l].h2h[w].l++; stats[l].h2h[w].pf += g.score_l; stats[l].h2h[w].pa += g.score_w;
+    } else {
+      const ws = [g.w1, g.w2], ls = [g.l1, g.l2];
+      if (!ws.concat(ls).every(p => dStats[p])) continue;
+      const avgWelo = (dStats[g.w1].elo + dStats[g.w2].elo)/2;
+      const avgLelo = (dStats[g.l1].elo + dStats[g.l2].elo)/2;
+      const expW = 1/(1+Math.pow(10,(avgLelo-avgWelo)/400));
+      for (const p of ws) {
+        dStats[p].wins++; dStats[p].pf += g.score_w; dStats[p].pa += g.score_l;
+        dStats[p].elo = Math.round(dStats[p].elo + K_D*(1-expW));
+        stats[p].wins++; stats[p].pf += g.score_w; stats[p].pa += g.score_l;
+        stats[p].elo = Math.round(stats[p].elo + K_D*(1-expW));
+      }
+      for (const p of ls) {
+        dStats[p].losses++; dStats[p].pf += g.score_l; dStats[p].pa += g.score_w;
+        dStats[p].elo = Math.round(dStats[p].elo + K_D*(0-(1-expW)));
+        stats[p].losses++; stats[p].pf += g.score_l; stats[p].pa += g.score_w;
+        stats[p].elo = Math.round(stats[p].elo + K_D*(0-(1-expW)));
+      }
+      const wKey = [g.w1,g.w2].sort().join('|||');
+      const lKey = [g.l1,g.l2].sort().join('|||');
+      if (!pairs[wKey]) pairs[wKey] = {p1:g.w1,p2:g.w2,wins:0,losses:0,pf:0,pa:0,elo:DEFAULT_ELO};
+      if (!pairs[lKey]) pairs[lKey] = {p1:g.l1,p2:g.l2,wins:0,losses:0,pf:0,pa:0,elo:DEFAULT_ELO};
+      const pExpW = 1/(1+Math.pow(10,(pairs[lKey].elo-pairs[wKey].elo)/400));
+      pairs[wKey].wins++; pairs[wKey].pf += g.score_w; pairs[wKey].pa += g.score_l;
+      pairs[wKey].elo = Math.round(pairs[wKey].elo + K_D*(1-pExpW));
+      pairs[lKey].losses++; pairs[lKey].pf += g.score_l; pairs[lKey].pa += g.score_w;
+      pairs[lKey].elo = Math.round(pairs[lKey].elo + K_D*(0-(1-pExpW)));
+    }
+  }
+  return { stats, dStats, pairs };
+}
+
+function getTier(rank, total) {
+  if (rank <= Math.max(1, Math.ceil(total*.25))) return 1;
+  if (rank <= Math.max(2, Math.ceil(total*.6))) return 2;
+  return 3;
+}
+
+function tierBadge(tier) {
+  const labels = ['','🥇 Tier 1','🥈 Tier 2','🥉 Tier 3'];
+  return `<span class="tier tier-${tier}">${labels[tier]}</span>`;
+}
+
+function diffCell(diff) {
+  return `<span class="${diff>=0?'diff-pos':'diff-neg'}">${diff>=0?'+':''}${diff}</span>`;
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────────────
+
+function renderAll() {
+  const { stats, dStats, pairs } = computeStats();
+  renderSummary(stats);
+  renderSingles(stats);
+  renderDoubles(dStats, pairs);
+  renderH2H(stats);
+  renderPending();
+  renderPlayers(stats);
+  populateDropdowns();
+}
+
+function renderSummary(stats) {
+  const confirmed = games.filter(g => g.confirmed);
+  const total = players.length;
+  document.getElementById('game-count').textContent = `${confirmed.length} games`;
+  document.getElementById('summary-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Players</div><div class="stat-value">${total}</div></div>
+    <div class="stat-card"><div class="stat-label">Singles</div><div class="stat-value">${confirmed.filter(g=>g.type==='singles').length}</div></div>
+    <div class="stat-card"><div class="stat-label">Doubles</div><div class="stat-value">${confirmed.filter(g=>g.type==='doubles').length}</div></div>
+    <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value">${games.filter(g=>!g.confirmed).length}</div></div>
+  `;
+  const pending = games.filter(g => !g.confirmed).length;
+  const pill = document.getElementById('pending-pill');
+  pill.style.display = pending > 0 ? 'inline-block' : 'none';
+  pill.textContent = `${pending} pending`;
+}
+
+function renderSingles(stats) {
+  const ps = players.map(p=>p.name).filter(p=>stats[p]).sort((a,b)=>stats[b].elo-stats[a].elo);
+  if (ps.length === 0) { document.getElementById('singles-table').innerHTML = '<div class="no-data">Add players to get started.</div>'; return; }
+  let html = `<table><thead><tr><th>#</th><th>Player</th><th>Tier</th><th>ELO</th><th>W</th><th>L</th><th>Win%</th><th>PF</th><th>PA</th><th>Diff</th></tr></thead><tbody>`;
+  ps.forEach((p,i) => {
+    const s = stats[p], m = s.wins+s.losses;
+    const wp = m ? ((s.wins/m)*100).toFixed(1) : '0.0';
+    const diff = s.pf - s.pa;
+    const tier = getTier(i+1, ps.length);
+    html += `<tr><td class="rank-col">${i+1}</td><td class="player-col">${p}</td><td>${tierBadge(tier)}</td><td class="elo-col">${s.elo}</td><td>${s.wins}</td><td>${s.losses}</td><td>${wp}%</td><td>${s.pf}</td><td>${s.pa}</td><td>${diffCell(diff)}</td></tr>`;
+  });
+  document.getElementById('singles-table').innerHTML = html + '</tbody></table>';
+}
+
+function renderDoubles(dStats, pairs) {
+  const pairList = Object.values(pairs).sort((a,b) => b.elo-a.elo);
+  if (pairList.length === 0) {
+    document.getElementById('doubles-pairs-table').innerHTML = '<div class="no-data">No doubles games logged yet.</div>';
+  } else {
+    let html = `<table><thead><tr><th>#</th><th>Partnership</th><th>Tier</th><th>Pair ELO</th><th>W</th><th>L</th><th>Win%</th><th>PF</th><th>PA</th><th>Diff</th></tr></thead><tbody>`;
+    pairList.forEach((pair,i) => {
+      const m = pair.wins+pair.losses, wp = m ? ((pair.wins/m)*100).toFixed(1) : '0.0';
+      const tier = getTier(i+1, pairList.length);
+      html += `<tr><td class="rank-col">${i+1}</td><td class="player-col">${pair.p1} &amp; ${pair.p2}</td><td>${tierBadge(tier)}</td><td class="elo-col">${pair.elo}</td><td>${pair.wins}</td><td>${pair.losses}</td><td>${wp}%</td><td>${pair.pf}</td><td>${pair.pa}</td><td>${diffCell(pair.pf-pair.pa)}</td></tr>`;
+    });
+    document.getElementById('doubles-pairs-table').innerHTML = html + '</tbody></table>';
+  }
+  const withGames = players.map(p=>p.name).filter(p=>dStats[p]&&(dStats[p].wins+dStats[p].losses>0)).sort((a,b)=>dStats[b].elo-dStats[a].elo);
+  if (withGames.length === 0) { document.getElementById('doubles-ind-table').innerHTML = '<div class="no-data">No doubles games yet.</div>'; return; }
+  let html2 = `<table><thead><tr><th>#</th><th>Player</th><th>Doubles ELO</th><th>W</th><th>L</th><th>Win%</th><th>PF</th><th>PA</th><th>Diff</th></tr></thead><tbody>`;
+  withGames.forEach((p,i) => {
+    const s = dStats[p], m = s.wins+s.losses, wp = m ? ((s.wins/m)*100).toFixed(1) : '0.0';
+    html2 += `<tr><td class="rank-col">${i+1}</td><td class="player-col">${p}</td><td class="elo-col">${s.elo}</td><td>${s.wins}</td><td>${s.losses}</td><td>${wp}%</td><td>${s.pf}</td><td>${s.pa}</td><td>${diffCell(s.pf-s.pa)}</td></tr>`;
+  });
+  document.getElementById('doubles-ind-table').innerHTML = html2 + '</tbody></table>';
+}
+
+function renderH2H(stats) {
+  const ps = players.map(p=>p.name).filter(p=>stats[p]).sort((a,b)=>stats[b].elo-stats[a].elo);
+  if (ps.length < 2) { document.getElementById('h2h-table').innerHTML = '<div class="no-data">Need at least 2 players with games.</div>'; return; }
+  let html = '<table><thead><tr><th>vs →</th>';
+  for (const p of ps) html += `<th>${p.split(' ')[0]}</th>`;
+  html += '</tr></thead><tbody>';
+  for (const p of ps) {
+    html += `<tr><td class="player-col" style="font-size:13px;">${p.split(' ')[0]}</td>`;
+    for (const opp of ps) {
+      if (p === opp) { html += '<td class="h2h-self">—</td>'; continue; }
+      const d = stats[p].h2h[opp];
+      if (!d || (d.w+d.l===0)) { html += '<td style="color:var(--slate2);">—</td>'; continue; }
+      const diff = d.pf-d.pa, cls = d.w>d.l?'h2h-win':d.w<d.l?'h2h-loss':'';
+      html += `<td class="${cls}">${d.w}–${d.l}<br><span style="font-size:10px;font-family:var(--font-mono);">${diff>=0?'+':''}${diff}</span></td>`;
+    }
+    html += '</tr>';
+  }
+  document.getElementById('h2h-table').innerHTML = html + '</tbody></table>';
+}
+
+function renderPending() {
+  const pending = games.filter(g => !g.confirmed);
+  const pill = document.getElementById('pending-pill');
+  pill.style.display = pending.length > 0 ? 'inline-block' : 'none';
+  pill.textContent = `${pending.length} pending`;
+  if (pending.length === 0) { document.getElementById('pending-list').innerHTML = '<div class="no-data">No pending confirmations. You\'re all caught up!</div>'; return; }
+  let html = '';
+  for (const g of pending) {
+    const label = g.type === 'singles'
+      ? `${g.winner} def. ${g.loser} — ${g.score_w}–${g.score_l}`
+      : `${g.w1} & ${g.w2} def. ${g.l1} & ${g.l2} — ${g.score_w}–${g.score_l}`;
+    const ts = g.created_at?.toDate ? g.created_at.toDate().toLocaleDateString() : '';
+    html += `<div class="pending-item">
+      <div>
+        <div class="pending-title">${label}</div>
+        <div class="pending-meta">Logged by ${g.logged_by}${ts ? ' · ' + ts : ''}</div>
+      </div>
+      <div class="pending-actions">
+        <button class="btn-secondary" onclick="confirmGame('${g.id}')">✓ Confirm</button>
+        <button class="btn-danger" onclick="disputeGame('${g.id}')">✕</button>
+      </div>
+    </div>`;
+  }
+  document.getElementById('pending-list').innerHTML = html;
+}
+
+const avatarColors = [
+  ['#1E3A5F','#5BA4CF'],['#1E3D2F','#4CAF7D'],['#3D2B1E','#C0956A'],
+  ['#2D1E3D','#9B6EC8'],['#3D1E2B','#E05C5C'],['#1E3D3A','#4CBFBA']
+];
+
+function renderPlayers(stats) {
+  if (players.length === 0) { document.getElementById('players-list').innerHTML = '<div class="no-data">No players yet. Add some above!</div>'; return; }
+  let html = '';
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i].name;
+    const s = stats[p] || { wins:0, losses:0, elo:DEFAULT_ELO };
+    const [bg, fg] = avatarColors[i % avatarColors.length];
+    const init = p.split(' ').map(x=>x[0]).join('').toUpperCase().slice(0,2);
+    html += `<div class="player-item">
+      <div style="display:flex;align-items:center;">
+        <div class="player-avatar" style="background:${bg};color:${fg};">${init}</div>
+        <div class="player-info">
+          <div class="player-name">${p}</div>
+          <div class="player-stats">ELO ${s.elo} · ${s.wins}W ${s.losses}L</div>
+        </div>
+      </div>
+      <button class="btn-danger" onclick="removePlayer('${players[i].id}','${p.replace(/'/g,"\\'")}')">Remove</button>
+    </div>`;
+  }
+  document.getElementById('players-list').innerHTML = html;
+}
+
+function populateDropdowns() {
+  const ids = ['s-winner','s-loser','d-w1','d-w2','d-l1','d-l2','logged-by'];
+  for (const id of ids) {
+    const el = document.getElementById(id); if (!el) continue;
+    const val = el.value;
+    el.innerHTML = '<option value="">Select player...</option>';
+    for (const p of players) el.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+    if (val) el.value = val;
+  }
+}
+
+// ── ACTIONS ──────────────────────────────────────────────────────────────────
+
+window.setType = function(type) {
+  gameType = type;
+  document.getElementById('form-singles').style.display = type==='singles' ? 'block' : 'none';
+  document.getElementById('form-doubles').style.display = type==='doubles' ? 'block' : 'none';
+  document.getElementById('btn-singles').className = 'type-btn' + (type==='singles'?' active':'');
+  document.getElementById('btn-doubles').className = 'type-btn' + (type==='doubles'?' active':'');
+};
+
+window.submitGame = async function() {
+  clearAlert();
+  const loggedBy = document.getElementById('logged-by').value;
+  const selfConfirm = document.getElementById('self-confirm').checked;
+  if (!loggedBy) { showAlert('Select who is logging this game.', 'error'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+
+  try {
+    let gameData;
+    if (gameType === 'singles') {
+      const winner = document.getElementById('s-winner').value;
+      const loser = document.getElementById('s-loser').value;
+      const sw = parseInt(document.getElementById('s-sw').value);
+      const sl = parseInt(document.getElementById('s-sl').value);
+      if (!winner || !loser) { showAlert('Select both players.','error'); return; }
+      if (winner === loser) { showAlert('Players must be different.','error'); return; }
+      if (isNaN(sw)||isNaN(sl)||sw<=sl) { showAlert('Winner score must be higher.','error'); return; }
+      gameData = { type:'singles', winner, loser, score_w:sw, score_l:sl, logged_by:loggedBy, confirmed: selfConfirm && loggedBy===loser, created_at: new Date() };
+    } else {
+      const w1=document.getElementById('d-w1').value, w2=document.getElementById('d-w2').value;
+      const l1=document.getElementById('d-l1').value, l2=document.getElementById('d-l2').value;
+      const sw=parseInt(document.getElementById('d-sw').value), sl=parseInt(document.getElementById('d-sl').value);
+      if ([w1,w2,l1,l2].some(p=>!p)) { showAlert('Select all 4 players.','error'); return; }
+      if (new Set([w1,w2,l1,l2]).size < 4) { showAlert('All 4 players must be different.','error'); return; }
+      if (isNaN(sw)||isNaN(sl)||sw<=sl) { showAlert('Winning team score must be higher.','error'); return; }
+      gameData = { type:'doubles', w1, w2, l1, l2, score_w:sw, score_l:sl, logged_by:loggedBy, confirmed: selfConfirm && [l1,l2].includes(loggedBy), created_at: new Date() };
+    }
+    await addDoc(collection(db, 'games'), gameData);
+    showAlert(gameData.confirmed ? 'Game logged and confirmed!' : 'Game submitted — awaiting opponent confirmation.', gameData.confirmed ? 'success' : 'info');
+    document.getElementById('self-confirm').checked = false;
+  } catch(e) {
+    showAlert('Error saving game: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Submit Game';
+  }
+};
+
+window.confirmGame = async function(id) {
+  try {
+    await updateDoc(doc(db, 'games', id), { confirmed: true });
+    showAlert('Game confirmed!', 'success');
+  } catch(e) { showAlert('Error: ' + e.message, 'error'); }
+};
+
+window.disputeGame = async function(id) {
+  if (!confirm('Remove this game? This cannot be undone.')) return;
+  try {
+    await deleteDoc(doc(db, 'games', id));
+    showAlert('Game removed.', 'error');
+  } catch(e) { showAlert('Error: ' + e.message, 'error'); }
+};
+
+window.addPlayer = async function() {
+  const input = document.getElementById('new-player');
+  const name = input.value.trim();
+  if (!name) return;
+  if (players.find(p => p.name.toLowerCase() === name.toLowerCase())) { showAlert('Player already exists.', 'error'); return; }
+  try {
+    await addDoc(collection(db, 'players'), { name, created_at: new Date() });
+    input.value = '';
+  } catch(e) { showAlert('Error: ' + e.message, 'error'); }
+};
+
+window.removePlayer = async function(id, name) {
+  if (!confirm(`Remove ${name}? Their game history will be preserved.`)) return;
+  try {
+    await deleteDoc(doc(db, 'players', id));
+  } catch(e) { showAlert('Error: ' + e.message, 'error'); }
+};
+
+// ── UI HELPERS ───────────────────────────────────────────────────────────────
+
+window.showTab = function(tab, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + tab).classList.add('active');
+  el.classList.add('active');
+  clearAlert();
+};
+
+function showAlert(msg, type) {
+  document.getElementById('alert-container').innerHTML = `<div class="alert-bar alert-${type}">${msg}</div>`;
+  if (type !== 'info') setTimeout(() => { document.getElementById('alert-container').innerHTML = ''; }, 4000);
+}
+function clearAlert() { document.getElementById('alert-container').innerHTML = ''; }
+
+document.getElementById('new-player').addEventListener('keydown', e => { if (e.key==='Enter') window.addPlayer(); });
+
+</script>
+</body>
+</html>

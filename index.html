@@ -248,6 +248,7 @@
   <button class="nav-btn" onclick="showTab('h2h',this)">Head-to-Head</button>
   <button class="nav-btn" onclick="showTab('pending',this)">Pending</button>
   <button class="nav-btn" onclick="showTab('players',this)">Players</button>
+  <button class="nav-btn" onclick="showTab('history',this)">Game History</button>
 </nav>
 
 <main class="main">
@@ -335,6 +336,24 @@
       <button class="btn-secondary" onclick="addPlayer()">+ Add Player</button>
     </div>
     <div id="players-list"></div>
+  </div>
+
+  <!-- GAME HISTORY -->
+  <div id="section-history" class="section">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;gap:10px;flex-wrap:wrap;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <select id="history-filter-type" onchange="renderHistory()" style="width:auto;padding:7px 10px;font-size:13px;">
+          <option value="all">All games</option>
+          <option value="singles">Singles only</option>
+          <option value="doubles">Doubles only</option>
+        </select>
+        <select id="history-filter-player" onchange="renderHistory()" style="width:auto;padding:7px 10px;font-size:13px;">
+          <option value="all">All players</option>
+        </select>
+      </div>
+      <div style="font-size:12px;color:var(--slate);" id="history-count"></div>
+    </div>
+    <div class="table-wrap" id="history-table"><div class="loading"><span class="spinner"></span>Loading...</div></div>
   </div>
 </main>
 
@@ -507,6 +526,7 @@ function renderAll() {
   renderPending();
   renderPlayers(stats);
   populateDropdowns();
+  renderHistory();
 }
 
 function renderSummary(stats) {
@@ -745,6 +765,81 @@ function showAlert(msg, type) {
 function clearAlert() { document.getElementById('alert-container').innerHTML = ''; }
 
 document.getElementById('new-player').addEventListener('keydown', e => { if (e.key==='Enter') window.addPlayer(); });
+
+function renderHistory() {
+  const typeFilter = document.getElementById('history-filter-type')?.value || 'all';
+  const playerFilter = document.getElementById('history-filter-player')?.value || 'all';
+
+  // Populate player filter dropdown
+  const pfEl = document.getElementById('history-filter-player');
+  if (pfEl) {
+    const cur = pfEl.value;
+    pfEl.innerHTML = '<option value="all">All players</option>';
+    for (const p of players) pfEl.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+    if (cur) pfEl.value = cur;
+  }
+
+  let filtered = [...games].filter(g => g.confirmed);
+
+  if (typeFilter !== 'all') filtered = filtered.filter(g => g.type === typeFilter);
+  if (playerFilter !== 'all') {
+    filtered = filtered.filter(g => {
+      if (g.type === 'singles') return g.winner === playerFilter || g.loser === playerFilter;
+      return [g.w1, g.w2, g.l1, g.l2].includes(playerFilter);
+    });
+  }
+
+  // Sort newest first
+  filtered.sort((a, b) => {
+    const ta = a.created_at?.toMillis ? a.created_at.toMillis() : new Date(a.created_at).getTime();
+    const tb = b.created_at?.toMillis ? b.created_at.toMillis() : new Date(b.created_at).getTime();
+    return tb - ta;
+  });
+
+  document.getElementById('history-count').textContent = `${filtered.length} game${filtered.length !== 1 ? 's' : ''}`;
+
+  if (filtered.length === 0) {
+    document.getElementById('history-table').innerHTML = '<div class="no-data">No games match this filter.</div>';
+    return;
+  }
+
+  let html = `<table><thead><tr>
+    <th>#</th><th>Date</th><th>Type</th><th>Winner / Winning Team</th><th>Score</th><th>Loser / Losing Team</th><th>Logged By</th>
+  </tr></thead><tbody>`;
+
+  filtered.forEach((g, i) => {
+    const ts = g.created_at?.toDate ? g.created_at.toDate() : new Date(g.created_at);
+    const date = ts.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const typeBadge = g.type === 'singles'
+      ? `<span style="font-size:11px;background:rgba(245,197,24,0.1);color:var(--yellow);border:1px solid rgba(245,197,24,0.25);padding:2px 7px;border-radius:999px;font-weight:600;">Singles</span>`
+      : `<span style="font-size:11px;background:rgba(160,180,200,0.1);color:var(--slate);border:1px solid rgba(160,180,200,0.2);padding:2px 7px;border-radius:999px;font-weight:600;">Doubles</span>`;
+
+    let winner, loser;
+    if (g.type === 'singles') {
+      winner = `<span style="color:var(--white);font-weight:600;">${g.winner}</span>`;
+      loser = g.loser;
+    } else {
+      winner = `<span style="color:var(--white);font-weight:600;">${g.w1} &amp; ${g.w2}</span>`;
+      loser = `${g.l1} &amp; ${g.l2}`;
+    }
+
+    const score = `<span style="font-family:var(--font-mono);font-weight:600;color:var(--green);">${g.score_w}</span><span style="color:var(--slate);margin:0 3px;">–</span><span style="font-family:var(--font-mono);color:var(--red);">${g.score_l}</span>`;
+
+    html += `<tr>
+      <td class="rank-col">${filtered.length - i}</td>
+      <td style="color:var(--slate);font-size:12px;white-space:nowrap;">${date}</td>
+      <td>${typeBadge}</td>
+      <td>${winner}</td>
+      <td>${score}</td>
+      <td style="color:var(--white2);">${loser}</td>
+      <td style="color:var(--slate);font-size:12px;">${g.logged_by}</td>
+    </tr>`;
+  });
+
+  document.getElementById('history-table').innerHTML = html + '</tbody></table>';
+}
+
+
 
 </script>
 </body>
